@@ -1,0 +1,64 @@
+name: Build TWRP cusco (XT2429-1 LATAM)
+
+on:
+  workflow_dispatch:
+    inputs:
+      nocrypto:
+        description: "Build without crypto (CUSCO_NOCRYPTO=true)"
+        type: boolean
+        default: false
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 300
+    steps:
+      - name: Checkout device tree
+        uses: actions/checkout@v4
+        with:
+          path: source/device/motorola/cusco
+      - name: Free disk space and install deps
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache || true
+          sudo apt-get update
+          sudo apt-get install -y git-core gnupg flex bison build-essential zip curl zlib1g-dev libc6-dev libncurses5 libx11-dev rsync tofrodos python3 python-is-python3 ccache liblz4-tool zstd aria2
+          curl -s https://storage.googleapis.com/git-repo-downloads/repo -o /tmp/repo
+          chmod +x /tmp/repo
+          sudo mv /tmp/repo /usr/local/bin/repo
+          git config --global user.email "ci@example.com"
+          git config --global user.name "GitHub Actions"
+      - name: Init TWRP source (twrp-14.1)
+        working-directory: source
+        run: |
+          repo init -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp.git -b twrp-14.1 --depth=1
+          repo sync -j$(nproc --all) --force-sync --no-tags --no-clone-bundle
+      - name: Apply cusco patches
+        working-directory: source
+        run: |
+          device/motorola/cusco/tools/apply-patches.sh
+          repo sync external/guava || true
+      - name: Build recoveryimage
+        working-directory: source
+        env:
+          CUSCO_NOCRYPTO: ${{ inputs.nocrypto && 'true' || 'false' }}
+          ALLOW_MISSING_DEPENDENCIES: "true"
+        run: |
+          export CUSCO_NOCRYPTO=$CUSCO_NOCRYPTO
+          source build/envsetup.sh
+          lunch twrp_cusco-ap2a-eng
+          mka recoveryimage -j$(nproc --all)
+      - name: Repack like stock
+        working-directory: source
+        run: |
+          device/motorola/cusco/tools/pack.sh twrp-3.7.1_14-cusco-RETLA-W1UU36H.21-14-3-beta1.img
+          ls -lh twrp-*.img
+          sha256sum twrp-3.7.1_14-cusco-RETLA-W1UU36H.21-14-3-beta1.img > twrp-3.7.1_14-cusco-RETLA-W1UU36H.21-14-3-beta1.img.sha256
+          cat twrp-3.7.1_14-cusco-RETLA-W1UU36H.21-14-3-beta1.img.sha256
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: twrp-cusco-RETLA-beta1
+          path: |
+            source/twrp-*.img
+            source/twrp-*.img.sha256
+          retention-days: 30

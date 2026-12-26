@@ -1,0 +1,12 @@
+# USB por configfs. El gadget (adb, sideload, fastboot) lo arma /system/etc/init/hw/init.rc, igual
+# que en el recovery de PixelOS para este equipo; acá solo se elige el controlador y se pone el
+# puerto en modo periférico. No duplicar esos bloques: los dos se disparan con la misma propiedad.
+
+on init
+    setprop sys.usb.configfs 1
+
+on property:ro.boot.usbcontroller=*
+    setprop sys.usb.controller ${ro.boot.usbcontroller}
+    wait /sys/bus/platform/devices/${ro.boot.usb.dwc3_msm:-a600000.ssusb}/mode
+    write /sys/bus/platform/devices/${ro.boot.usb.dwc3_msm:-a600000.ssusb}/mode peripheral
+    wait /sys/class/udc/${ro.boot.usbcontroller} 1

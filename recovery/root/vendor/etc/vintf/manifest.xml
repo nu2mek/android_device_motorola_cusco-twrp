@@ -1,0 +1,9 @@
+<!-- Manifest mínimo de vendor para el recovery (cusco, vendor Android 15/16).
+     keymint, gatekeeper, qteeconnector y vibrador se declaran en manifest/*.xml -->
+<manifest version="8.0" type="device" target-level="6">
+    <hal format="hidl">
+        <name>android.hardware.boot</name>
+        <transport>hwbinder</transport>
+        <fqname>@1.2::IBootControl/default</fqname>
+    </hal>
+</manifest>
