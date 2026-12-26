@@ -17,9 +17,11 @@ jobs:
         uses: actions/checkout@v4
         with:
           path: source/device/motorola/cusco
-      - name: Free disk space and install deps
+      - name: Free disk space, add swap, and install deps
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache || true
+          sudo fallocate -l 16G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile || true
+          free -h; swapon --show || true
           sudo apt-get update
           sudo apt-get install -y git-core gnupg flex bison build-essential zip curl zlib1g-dev libc6-dev libncurses5 libx11-dev rsync tofrodos python3 python-is-python3 ccache liblz4-tool zstd aria2
           curl -s https://storage.googleapis.com/git-repo-downloads/repo -o /tmp/repo
@@ -46,7 +48,7 @@ jobs:
           export CUSCO_NOCRYPTO=$CUSCO_NOCRYPTO
           source build/envsetup.sh
           lunch twrp_cusco-ap2a-eng
-          mka recoveryimage -j$(nproc --all)
+          mka recoveryimage -j8
       - name: Repack like stock
         working-directory: source
         run: |

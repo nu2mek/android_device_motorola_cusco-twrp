@@ -27,7 +27,7 @@ PRODUCT_MANUFACTURER := motorola
 PRODUCT_GMS_CLIENTID_BASE := android-motorola
 
 PRODUCT_BUILD_PROP_OVERRIDES += \
-    TARGET_PRODUCT=cusco_g \
-    PRIVATE_BUILD_DESC="cusco_g-user 16 W1UU36H.21-14-3 f5a36a-315650 release-keys"
-BUILD_FINGERPRINT := motorola/cusco_g/cusco:16/W1UU36H.21-14-3/f5a36a-315650:user/release-keys
+    TARGET_PRODUCT=cusco \
+    PRIVATE_BUILD_DESC="cusco-user 17 CP2A.260605.016 eng.androi release-keys"
+BUILD_FINGERPRINT := motorola/cusco/cusco:17/CP2A.260605.016/eng.androi:user/release-keys
 
