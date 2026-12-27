@@ -24,8 +24,23 @@ Motorola-Parrot, adapted for cusco:
 
 - [x] Builds in GitHub Actions
 - [x] Boots on XT2429-1, screen/touch/ADB, CPU temperature indicator
-- [x] FBE decryption with PIN
-- [ ] MTP (ffs.mtp over configfs, 22B8:2E76; reads + ADB verified), fastbootd, backup/restore, ZIP install
+- [x] FBE decryption with PIN (verified on Evolution X 17, encrypted /data mounted rw)
+- [x] MTP + ADB at the same time (ffs.mtp over configfs, 22B8:2E76); reads, writes and ZIP install verified
+- [x] Magisk 31.0 install via patched ZIP (see "Magisk" below)
+- [ ] fastbootd, backup/restore
+
+Notes from hardware testing:
+
+- The decrypt screen used to show `Failed to mount '/system_dlkm' (Block device required)` in
+  red even though decryption succeeded ("User 0 Decrypted Successfully / Data successfully
+  decrypted"). Current cusco ROMs expose no dm device for `system_dlkm`, so the entry was
+  removed from `recovery.fstab`; older builds still show it and it is harmless.
+- The `usbotg` `voldmanaged` line made TWRP enumerate internal UFS LUNs as
+  `/storage/usbotg-*` and flood the log with `Unable to locate parent partition` errors.
+  Removed; no OTG auto-mount for now.
+- TWRP MTP works but is slow (~1 MB/s on a 10.7 MiB file). Dolphin/gvfs may show the copy as
+  "Stalled" at a few bytes while the file actually arrives complete. For large files use
+  `adb push` / `adb pull` (~40-90 MB/s in recovery) instead of MTP.
 
 Treat this as **beta1**: do not flash until the Actions build succeeds and you
 have backed up stock recovery.
@@ -65,6 +80,34 @@ Unlocking the bootloader wipes the phone.
 To go back: flash stock recovery.img to the same slot. **Never relock the
 bootloader with custom partitions** - on newer Motorolas that can leave
 "No valid operating system".
+
+## Magisk
+
+cusco keeps kernel + generic ramdisk in `boot_a`/`boot_b` and leaves
+`init_boot_a`/`init_boot_b` completely zeroed. The stock Magisk ZIP (v27+ / v31)
+sees an `init_boot` partition on kernel >= 5.10 and tries to patch
+`init_boot_b`, which fails with `! Unable to unpack boot image` **after** it has
+already overwritten `/data/adb/magisk` with the new version (leaving it out of
+sync with the Magisk still patched into `boot_b`).
+
+Use one of these instead:
+
+    # Option A: patched ZIP, then flash it in TWRP (Install -> select zip)
+    tools/patch-magisk-for-cusco.sh Magisk-v31.0.zip Magisk-v31.0-cusco.zip
+    adb push Magisk-v31.0-cusco.zip /sdcard/Download/
+    # in TWRP: Install -> Magisk-v31.0-cusco.zip (target must print boot_b)
+
+    # Option B: Magisk app -> Install -> Select and Patch a File -> boot.img
+    # (dump boot_b from TWRP: adb shell dd if=/dev/block/by-name/boot_b of=/sdcard/boot.img)
+    # then flash the patched image to the boot partition (NOT init_boot).
+
+The patched ZIP only changes `find_boot_image()` so `init_boot` is used only when
+it starts with the `ANDROID!` boot magic; otherwise Magisk falls back to
+`boot$SLOT`. TWRP itself lives in `recovery_b`, so patching `boot_b` does not
+overwrite TWRP. Keep a raw backup of `boot_b` on /sdcard before flashing; the
+Magisk installer also stores the unpatched image in `/data/magisk_backup_<sha1>/`.
+Verify after flashing: `/data/adb/magisk/magisk -c` should print
+`31.0:MAGISK:R (31000)`.
 
 ## Credits
 
