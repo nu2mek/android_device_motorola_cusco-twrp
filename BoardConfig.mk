@@ -175,7 +175,9 @@ TW_MAX_BRIGHTNESS := 4095
 TW_DEFAULT_BRIGHTNESS := 1780
 TW_FRAMERATE := 60
 TW_HAS_EDL_MODE := true
-TW_CUSTOM_CPU_TEMP_PATH := /sys/class/thermal/thermal_zone1/temp
+# cusco: thermal_zone1 is "pa1" and has an empty temp value in recovery, which
+# made TWRP show 0 °C. thermal_zone23 is "cpu-1-0" (millidegrees C).
+TW_CUSTOM_CPU_TEMP_PATH := /sys/class/thermal/thermal_zone23/temp
 TW_EXCLUDE_DEFAULT_USB_INIT := true
 TARGET_USE_CUSTOM_LUN_FILE_PATH := /config/usb_gadget/g1/functions/mass_storage.0/lun.%d/file
 TW_SUPPORT_INPUT_AIDL_HAPTICS := true
