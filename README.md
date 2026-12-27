@@ -24,7 +24,7 @@ Motorola-Parrot, adapted for cusco:
 - [ ] Builds in GitHub Actions (first run pending)
 - [ ] Boots on XT2429-1, screen/touch/ADB
 - [ ] FBE decryption with PIN
-- [ ] MTP, fastbootd, backup/restore, ZIP install (MTP disabled in tree, like cuscoi beta)
+- [ ] MTP (ffs.mtp over configfs, 22B8:2E76), fastbootd, backup/restore, ZIP install
 
 Treat this as **beta1**: do not flash until the Actions build succeeds and you
 have backed up stock recovery.

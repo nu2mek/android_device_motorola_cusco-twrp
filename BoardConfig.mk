@@ -195,8 +195,8 @@ TW_OVERRIDE_SYSTEM_PROPS := "ro.build.fingerprint=ro.system.build.fingerprint;ro
 TW_INCLUDE_FASTBOOTD := true
 TW_EXCLUDE_APEX := true
 
-# MTP desactivado por ahora: al activarlo TWRP cambia sys.usb.config y se caería el ADB
-TW_EXCLUDE_MTP := true
+# MTP habilitado (ffs.mtp sobre configfs). recovery/root/init.recovery.usb.rc arma el
+# gadget mtp,adb (VID/PID Motorola 22B8:2E76) para que MTP y ADB funcionen a la vez.
 
 # Depuración
 TARGET_USES_LOGD := true
