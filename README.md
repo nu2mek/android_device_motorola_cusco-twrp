@@ -13,18 +13,19 @@ Motorola-Parrot, adapted for cusco:
   Recovery partition is header-v4, kernel-less, LZ4 ramdisk, 128 MiB (same as stock recovery.img).
 - Fingerprint set to the RETLA Android 16 build above (no 2099 patch-date hack).
 - Decryption patches (patches/, bases in patches/BASES) are the same safety
-  patches as cuscoi: vold/keystore2 must not delete keys, /data read-only,
-  PIN handling for main user only. /data decryption is expected to work but is
-  **UNTESTED on cusco hardware**.
+  patches as cuscoi: vold/keystore2 must not delete keys and PIN handling for
+  main user only. /data is mounted read-write after a successful PIN decrypt
+  (the temporary read-only guard was removed once decryption was verified on
+  cusco hardware; MTP writes, ZIP installs and backups need rw /data).
 - Touch/charger modules are loaded from vendor_dlkm on the device
   (TW_LOAD_VENDOR_MODULES); exact names may need adjustment after first boot test.
 
 ## Status
 
-- [ ] Builds in GitHub Actions (first run pending)
-- [ ] Boots on XT2429-1, screen/touch/ADB
-- [ ] FBE decryption with PIN
-- [ ] MTP (ffs.mtp over configfs, 22B8:2E76), fastbootd, backup/restore, ZIP install
+- [x] Builds in GitHub Actions
+- [x] Boots on XT2429-1, screen/touch/ADB, CPU temperature indicator
+- [x] FBE decryption with PIN
+- [ ] MTP (ffs.mtp over configfs, 22B8:2E76; reads + ADB verified), fastbootd, backup/restore, ZIP install
 
 Treat this as **beta1**: do not flash until the Actions build succeeds and you
 have backed up stock recovery.

@@ -122,10 +122,10 @@ RECOVERY_LIBRARY_SOURCE_FILES += \
 ifneq ($(CUSCO_NOCRYPTO),true)
 # version_del_sistema: prepdecrypt.sh declara a KeyMint la versión real de Android.
 # solo_usuario_elegido: no prueba el PIN principal en otros perfiles (carpeta segura).
-# data_solo_lectura: /data se monta sin escritura (quitarlo recién cuando el descifrado esté probado).
+# /data se monta read-write tras descifrar: MTP, ZIP install y backups necesitan escritura.
+# (data_solo_lectura era una protección temporal hasta probar el descifrado en cusco.)
 PRODUCT_PROPERTY_OVERRIDES += \
     ro.twrp.version_del_sistema=true \
-    ro.twrp.data_solo_lectura=true \
     ro.twrp.solo_usuario_elegido=true
 endif
 
