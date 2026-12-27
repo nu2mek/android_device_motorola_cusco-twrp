@@ -27,6 +27,27 @@
 
 import /init.recovery.qcom_decrypt.rc
 
+# cusco (XT2429-1): stock/ROM layout keeps kernel + generic ramdisk in boot_a/b
+# and leaves init_boot_a/b (8 MiB) completely zeroed (verified on-device:
+# first 8 bytes 00.., whole partition zero bytes, while boot_b starts with
+# ANDROID! and holds a 45 MiB kernel / 1584-byte ramdisk). Magisk 27+/31's
+# find_boot_image() only checks that the init_boot partition node exists on
+# kernel >=5.10 (is_gt_gki_13), so it tries to patch zeroed init_boot_b and
+# aborts with "Unable to unpack boot image". Removing the init_boot node in
+# recovery makes Magisk (and anything else that probes /dev/block/by-name)
+# correctly fall back to boot$SLOT. TWRP itself lives in recovery_b, so
+# patching boot_b does not clobber this recovery. The physical init_boot
+# partitions are left untouched; boot still boots via boot_b + vendor_boot_b.
+# See README "Magisk" and tools/patch-magisk-for-cusco.sh (patched-ZIP fallback
+# for older TWRP builds that still expose the node).
+# Note: ueventd may re-create the by-name symlinks when the nodes are uevented;
+# the early-init removal races that, so also keep the Magisk ZIP patch in the
+# tree as the guaranteed fallback (see README). The fstab/twrp.flags entries
+# below are kept so TWRP can still be used to back up/flash init_boot manually
+# on ROMs that do populate it.
+on early-init
+    exec - root root -- /system/bin/sh -c "link_path=/dev/block/by-name/init_boot_a; test -e \$link_path && rm -f \$link_path; link_path=/dev/block/by-name/init_boot_b; test -e \$link_path && rm -f \$link_path; link_path=/dev/block/bootdevice/by-name/init_boot_a; test -e \$link_path && rm -f \$link_path; link_path=/dev/block/bootdevice/by-name/init_boot_b; test -e \$link_path && rm -f \$link_path; link_path=/dev/block/bootdevice/by-name/init_boot; test -e \$link_path && rm -f \$link_path"
+
 on early-init
     start set_permissive
 

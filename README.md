@@ -92,7 +92,13 @@ sync with the Magisk still patched into `boot_b`).
 
 Use one of these instead:
 
-    # Option A: patched ZIP, then flash it in TWRP (Install -> select zip)
+    # Option A (preferred on current builds): in TWRP this tree removes the
+    # zeroed init_boot_by-name nodes in early-init, so even the STOCK
+    # Magisk-v31.0.zip falls back to boot_b. Just Install the unmodified zip
+    # and confirm the log prints "Target image: /dev/block/by-name/boot_b".
+    #
+    # Option A-fallback (older TWRP builds that still expose init_boot):
+    # patched ZIP, then flash it in TWRP (Install -> select zip)
     tools/patch-magisk-for-cusco.sh Magisk-v31.0.zip Magisk-v31.0-cusco.zip
     adb push Magisk-v31.0-cusco.zip /sdcard/Download/
     # in TWRP: Install -> Magisk-v31.0-cusco.zip (target must print boot_b)
