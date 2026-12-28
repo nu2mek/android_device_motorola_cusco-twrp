@@ -86,6 +86,43 @@ index 22425385..39a58de4 100755
  #else
  		LOGERR("FBE found but FBE support not present in TWRP\n");
  #endif
+@@ -2159,9 +2161,36 @@ bool TWPartition::Wipe_Encryption() {
+ #ifdef TW_INCLUDE_CRYPTO
+ 	if (!UnMount(true))
+ 		return false;
++	// cusco Format Data fix: drop extra bind views UnMount() does not know
++	// (FBE+metadata creates /data/user/0 and /sdcard on top of /data), then
++	// destroy dm userdata and wait for it to disappear BEFORE Wipe()/mkfs
++	// clears Decrypted_Block_Device (which would make make_f2fs target the
++	// raw partition while dm still holds it -> 'In use by the system!').
++	if (Mount_Point == "/data") {
++		if (Is_Storage && MTP_Storage_ID > 0)
++			PartitionManager.Remove_MTP_Storage(MTP_Storage_ID);
++		umount((Mount_Point + "/user/0").c_str());
++		if (!Symlink_Mount_Point.empty())
++			umount(Symlink_Mount_Point.c_str());
++		umount("/sdcard");
++		if (!UnMount(false))
++			return false;
++		for (int attempt = 0; attempt < 20 && TWFunc::Path_Exists("/dev/block/mapper/userdata"); attempt++) {
++			if (delete_crypto_blk_dev((char*)("userdata")) != 0)
++				LOGERR("cusco: delete_crypto_blk_dev(userdata) failed\n");
++			usleep(500000);
++		}
++		if (TWFunc::Path_Exists("/dev/block/mapper/userdata")) {
++			LOGERR("cusco: mapper/userdata still present; refusing to mkfs on held raw partition\n");
++			gui_msg(Msg(msg::kError, "unable_to_wipe=Unable to wipe {1}.")(Display_Name));
++			Has_Data_Media = Save_Data_Media;
++			delete base_partition;
++			return false;
++		}
++	}
+ 	if (Is_Decrypted && !Decrypted_Block_Device.empty()) {
+ 		if (delete_crypto_blk_dev((char*)("userdata")) != 0) {
+ 			LOGERR("Error deleting crypto block device, continuing anyway.\n");
+ 		}
+ 	}
+ #endif
 diff --git a/partitionmanager.cpp b/partitionmanager.cpp
 index c935fe77..8ce2cc77 100755
 --- a/partitionmanager.cpp
