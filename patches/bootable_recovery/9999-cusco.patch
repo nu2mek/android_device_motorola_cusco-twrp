@@ -29,6 +29,16 @@ diff --git a/partition.cpp b/partition.cpp
 index 22425385..39a58de4 100755
 --- a/partition.cpp
 +++ b/partition.cpp
+@@ -35,7 +35,9 @@
+ #include <android-base/properties.h>
+ #include <android-base/strings.h>
+ #include <libsnapshot/snapshot.h>
++#include <sys/ioctl.h>
++#include <linux/dm-ioctl.h>
+ 
+ #include "cutils/properties.h"
+ #include "libblkid/include/blkid.h"
+ #include "variables.h"
 @@ -700,6 +700,8 @@ void TWPartition::Setup_Data_Partition(bool Display_Error) {
  		Set_FBE_Status();
  		Decrypted_Block_Device = crypto_blkdev;
@@ -38,7 +48,7 @@ index 22425385..39a58de4 100755
  		#ifndef TW_PREPARE_DATA_MEDIA_EARLY
  		if (datamedia)
  			Setup_Data_Media();
-@@ -792,17 +794,36 @@ bool TWPartition::Decrypt_FBE_DE() {
+@@ -792,17 +796,36 @@ bool TWPartition::Decrypt_FBE_DE() {
  	ExcludeAll(Mount_Point + "/per_boot"); // removed each boot by init
  	ExcludeAll(Mount_Point + "/gsi"); // cow devices
  
@@ -86,7 +96,7 @@ index 22425385..39a58de4 100755
  #else
  		LOGERR("FBE found but FBE support not present in TWRP\n");
  #endif
-@@ -2148,5 +2161,41 @@ bool TWPartition::Wipe_Encryption() {
+@@ -2148,5 +2163,41 @@ bool TWPartition::Wipe_Encryption() {
  #ifdef TW_INCLUDE_CRYPTO
  	if (!UnMount(true))
  		return false;
