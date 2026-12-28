@@ -187,7 +187,7 @@ TW_H_OFFSET := -120
 
 # Módulos de kernel: se cargan desde el vendor_dlkm del propio equipo
 # (coinciden siempre con el kernel instalado en boot)
-TW_LOAD_VENDOR_MODULES := "touchscreen_mmi.ko focaltech_0flash_v2_mmi.ko goodix_brl_mmi.ko ili9882_mmi.ko mmi_charger.ko qti_glink_charger.ko qpnp_adaptive_charge.ko qti_battery_charger_main.ko"
+TW_LOAD_VENDOR_MODULES := "touchscreen_mmi.ko goodix_brl_mmi.ko mmi_charger.ko qti_glink_charger.ko qpnp_adaptive_charge.ko qti_battery_charger_main.ko"
 TW_LOAD_VENDOR_MODULES_EXCLUDE_GKI := true
 
 # Propiedades del sistema instalado (huella para OTAs/zips)

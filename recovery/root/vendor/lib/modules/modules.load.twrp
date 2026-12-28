@@ -1,0 +1,6 @@
+touchscreen_mmi.ko
+qti_glink_charger.ko
+qti_battery_charger_main.ko
+qpnp_adaptive_charge.ko
+mmi_charger.ko
+goodix_brl_mmi.ko

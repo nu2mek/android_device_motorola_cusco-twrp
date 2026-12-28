@@ -121,10 +121,10 @@ index 22425385..39a58de4 100755
 +			struct dm_ioctl io;
 +			memset(&io, 0, sizeof(io));
 +			io.version[0] = DM_VERSION_MAJOR; io.version[1] = DM_VERSION_MINOR; io.version[2] = DM_VERSION_PATCHLEVEL;
-+			io.flags = DM_REMOVE_ALL_FLAG;
++			io.flags = DM_DEFERRED_REMOVE;
 +			strncpy(io.name, "userdata", sizeof(io.name) - 1);
-+			if (ioctl(dmfd, DMIOC_REMOVE_ALL, &io) < 0)
-+				LOGERR("cusco: DMIOC_REMOVE_ALL userdata: %s\n", strerror(errno));
++			if (ioctl(dmfd, DM_REMOVE_ALL, &io) < 0)
++				LOGERR("cusco: DM_REMOVE_ALL userdata: %s\n", strerror(errno));
 +			close(dmfd);
 +			usleep(500000);
 +		}
