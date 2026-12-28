@@ -86,15 +86,16 @@ index 22425385..39a58de4 100755
  #else
  		LOGERR("FBE found but FBE support not present in TWRP\n");
  #endif
-@@ -2159,9 +2161,36 @@ bool TWPartition::Wipe_Encryption() {
+@@ -2148,5 +2161,41 @@ bool TWPartition::Wipe_Encryption() {
  #ifdef TW_INCLUDE_CRYPTO
  	if (!UnMount(true))
  		return false;
-+	// cusco Format Data fix: drop extra bind views UnMount() does not know
-+	// (FBE+metadata creates /data/user/0 and /sdcard on top of /data), then
-+	// destroy dm userdata and wait for it to disappear BEFORE Wipe()/mkfs
-+	// clears Decrypted_Block_Device (which would make make_f2fs target the
-+	// raw partition while dm still holds it -> 'In use by the system!').
++	// cusco Format Data fix: 0003 removed the FDE delete_crypto_blk_dev() call
++	// (symbol gone from vold cryptfs.h), so nothing tore down dm userdata
++	// before Wipe()/make_f2fs hit the raw partition - In use by the system!
++	// Also UnMount() does not know the /data/user/0 and /sdcard bind views
++	// FBE+metadata creates, keeping /data busy. Destroy dm directly via the
++	// kernel DM ioctl (no vold helpers needed) and poll until it is gone.
 +	if (Mount_Point == "/data") {
 +		if (Is_Storage && MTP_Storage_ID > 0)
 +			PartitionManager.Remove_MTP_Storage(MTP_Storage_ID);
@@ -105,8 +106,16 @@ index 22425385..39a58de4 100755
 +		if (!UnMount(false))
 +			return false;
 +		for (int attempt = 0; attempt < 20 && TWFunc::Path_Exists("/dev/block/mapper/userdata"); attempt++) {
-+			if (delete_crypto_blk_dev((char*)("userdata")) != 0)
-+				LOGERR("cusco: delete_crypto_blk_dev(userdata) failed\n");
++			int dmfd = open("/dev/mapper/control", O_RDWR);
++			if (dmfd < 0) { LOGERR("cusco: open /dev/mapper/control: %s\n", strerror(errno)); break; }
++			struct dm_ioctl io;
++			memset(&io, 0, sizeof(io));
++			io.version[0] = DM_VERSION_MAJOR; io.version[1] = DM_VERSION_MINOR; io.version[2] = DM_VERSION_PATCHLEVEL;
++			io.flags = DM_REMOVE_ALL_FLAG;
++			strncpy(io.name, "userdata", sizeof(io.name) - 1);
++			if (ioctl(dmfd, DMIOC_REMOVE_ALL, &io) < 0)
++				LOGERR("cusco: DMIOC_REMOVE_ALL userdata: %s\n", strerror(errno));
++			close(dmfd);
 +			usleep(500000);
 +		}
 +		if (TWFunc::Path_Exists("/dev/block/mapper/userdata")) {
@@ -117,11 +126,7 @@ index 22425385..39a58de4 100755
 +			return false;
 +		}
 +	}
- 	if (Is_Decrypted && !Decrypted_Block_Device.empty()) {
- 		if (delete_crypto_blk_dev((char*)("userdata")) != 0) {
- 			LOGERR("Error deleting crypto block device, continuing anyway.\n");
- 		}
- 	}
+ 	// Legacy FDE crypto block device deletion removed; not applicable on FBE-only devices.
  #endif
 diff --git a/partitionmanager.cpp b/partitionmanager.cpp
 index c935fe77..8ce2cc77 100755
