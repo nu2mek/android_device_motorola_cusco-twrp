@@ -69,7 +69,9 @@ extern "C" {
 		})
 
 using namespace std;
-const char *slot_suffix_arr[] = {
+// cusco: static + renamed - upstream libboot_control_qti also exports a
+// global cusco_slot_suffix_arr; linking both failed: duplicate symbol.
+static const char *cusco_slot_suffix_arr[] = {
 	AB_SLOT_A_SUFFIX,
 	AB_SLOT_B_SUFFIX,
 	NULL};
@@ -152,10 +154,10 @@ static int update_slot_attribute(const char *slot,
 		ALOGE("%s: Invalid argument", __func__);
 		goto error;
 	}
-	for (i = 0; slot_suffix_arr[i] != NULL; i++)
+	for (i = 0; cusco_slot_suffix_arr[i] != NULL; i++)
 	{
-		if (!strncmp(slot, slot_suffix_arr[i],
-					strlen(slot_suffix_arr[i])))
+		if (!strncmp(slot, cusco_slot_suffix_arr[i],
+					strlen(cusco_slot_suffix_arr[i])))
 				slot_name_valid = 1;
 	}
 	if (!slot_name_valid) {
@@ -306,10 +308,10 @@ unsigned get_current_slot(struct boot_control_module *module)
 	}
 	//Iterate through a list of partitons named as boot+suffix
 	//and see which one is currently active.
-	for (i = 0; slot_suffix_arr[i] != NULL ; i++) {
+	for (i = 0; cusco_slot_suffix_arr[i] != NULL ; i++) {
 		if (!strncmp(bootSlotProp,
-					slot_suffix_arr[i],
-					strlen(slot_suffix_arr[i])))
+					cusco_slot_suffix_arr[i],
+					strlen(cusco_slot_suffix_arr[i])))
 				return i;
 	}
 error:
@@ -341,7 +343,7 @@ int mark_boot_successful(struct boot_control_module *module)
 		goto error;
 	}
 	cur_slot = get_current_slot(module);
-	if (update_slot_attribute(slot_suffix_arr[cur_slot],
+	if (update_slot_attribute(cusco_slot_suffix_arr[cur_slot],
 				ATTR_BOOT_SUCCESSFUL)) {
 		goto error;
 	}
@@ -356,7 +358,7 @@ const char *get_suffix(struct boot_control_module *module, unsigned slot)
 	if (boot_control_check_slot_sanity(module, slot) != 0)
 		return NULL;
 	else
-		return slot_suffix_arr[slot];
+		return cusco_slot_suffix_arr[slot];
 }
 
 
@@ -467,7 +469,7 @@ static int boot_ctl_set_active_slot_for_partitions(vector<string> part_list,
 			ALOGE("Both A & B are inactive..Aborting");
 			goto out;
 		}
-		if (!strncmp(slot_suffix_arr[slot], AB_SLOT_A_SUFFIX,
+		if (!strncmp(cusco_slot_suffix_arr[slot], AB_SLOT_A_SUFFIX,
 				strlen(AB_SLOT_A_SUFFIX))) {
 			if (shared_disk) {
 				char guidA[TYPE_GUID_SIZE + 1] = {0};
@@ -484,7 +486,7 @@ static int boot_ctl_set_active_slot_for_partitions(vector<string> part_list,
 				*(pentryB + AB_FLAG_OFFSET) &= ~AB_PARTITION_ATTR_SLOT_ACTIVE;
 				*(pentryB_bak + AB_FLAG_OFFSET) &= ~AB_PARTITION_ATTR_SLOT_ACTIVE;
 			}
-		} else if (!strncmp(slot_suffix_arr[slot], AB_SLOT_B_SUFFIX,
+		} else if (!strncmp(cusco_slot_suffix_arr[slot], AB_SLOT_B_SUFFIX,
 				strlen(AB_SLOT_B_SUFFIX))) {
 			if (shared_disk) {
 				char guidA[TYPE_GUID_SIZE + 1] = {0};
@@ -551,7 +553,7 @@ unsigned get_active_boot_slot(struct boot_control_module *module)
 	for (uint32_t i = 0; i < num_slots; i++) {
 		char bootPartition[MAX_GPT_NAME_SIZE + 1] = {0};
 		snprintf(bootPartition, sizeof(bootPartition) - 1, "boot%s",
-		         slot_suffix_arr[i]);
+		         cusco_slot_suffix_arr[i]);
 		if (get_partition_attribute(bootPartition, ATTR_SLOT_ACTIVE) == 1) {
 			return i;
 		}
@@ -610,11 +612,11 @@ int set_active_boot_slot(struct boot_control_module *module, unsigned slot)
 		}
 	}
 	if (is_ufs) {
-		if (!strncmp(slot_suffix_arr[slot], AB_SLOT_A_SUFFIX,
+		if (!strncmp(cusco_slot_suffix_arr[slot], AB_SLOT_A_SUFFIX,
 					strlen(AB_SLOT_A_SUFFIX))){
 			//Set xbl_a as the boot lun
 			rc = gpt_utils_set_xbl_boot_partition(NORMAL_BOOT);
-		} else if (!strncmp(slot_suffix_arr[slot], AB_SLOT_B_SUFFIX,
+		} else if (!strncmp(cusco_slot_suffix_arr[slot], AB_SLOT_B_SUFFIX,
 					strlen(AB_SLOT_B_SUFFIX))){
 			//Set xbl_b as the boot lun
 			rc = gpt_utils_set_xbl_boot_partition(BACKUP_BOOT);
@@ -640,7 +642,7 @@ int set_slot_as_unbootable(struct boot_control_module *module, unsigned slot)
 		ALOGE("%s: Argument check failed", __func__);
 		goto error;
 	}
-	if (update_slot_attribute(slot_suffix_arr[slot],
+	if (update_slot_attribute(cusco_slot_suffix_arr[slot],
 				ATTR_UNBOOTABLE)) {
 		goto error;
 	}
@@ -661,7 +663,7 @@ int is_slot_bootable(struct boot_control_module *module, unsigned slot)
 	}
 	snprintf(bootPartition,
 			sizeof(bootPartition) - 1, "boot%s",
-			slot_suffix_arr[slot]);
+			cusco_slot_suffix_arr[slot]);
 	attr = get_partition_attribute(bootPartition, ATTR_UNBOOTABLE);
 	if (attr >= 0)
 		return !attr;
@@ -680,7 +682,7 @@ int is_slot_marked_successful(struct boot_control_module *module, unsigned slot)
 	}
 	snprintf(bootPartition,
 			sizeof(bootPartition) - 1,
-			"boot%s", slot_suffix_arr[slot]);
+			"boot%s", cusco_slot_suffix_arr[slot]);
 	attr = get_partition_attribute(bootPartition, ATTR_BOOT_SUCCESSFUL);
 	if (attr >= 0)
 		return attr;
