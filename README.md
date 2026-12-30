@@ -27,7 +27,7 @@ Motorola-Parrot, adapted for cusco:
 - [x] FBE decryption with PIN (verified on Evolution X 17, encrypted /data mounted rw)
 - [x] MTP + ADB at the same time (ffs.mtp over configfs, 22B8:2E76); reads, writes and ZIP install verified
 - [x] Magisk 31.0 install via patched ZIP (see "Magisk" below)
-- [ ] fastbootd, backup/restore
+- [ ] fastbootd flashing (gadget enumeration fix in tree, pending on-device test), backup/restore
 
 Notes from hardware testing:
 
@@ -38,9 +38,9 @@ Notes from hardware testing:
 - The `usbotg` `voldmanaged` line made TWRP enumerate internal UFS LUNs as
   `/storage/usbotg-*` and flood the log with `Unable to locate parent partition` errors.
   Removed; no OTG auto-mount for now.
-- TWRP MTP works but is slow (~1 MB/s on a 10.7 MiB file). Dolphin/gvfs may show the copy as
-  "Stalled" at a few bytes while the file actually arrives complete. For large files use
-  `adb push` / `adb pull` (~40-90 MB/s in recovery) instead of MTP.
+- MTP transfers are now fast in this build (ffs.mtp over configfs). Dolphin/gvfs may still
+  briefly show a copy as "Stalled" while the file actually arrives complete; for very large
+  files `adb push` / `adb pull` (~40-90 MB/s in recovery) remain the most reliable option.
 
 Treat this as **beta1**: do not flash until the Actions build succeeds and you
 have backed up stock recovery.
@@ -120,3 +120,58 @@ Verify after flashing: `/data/adb/magisk/magisk -c` should print
 - TeamWin TWRP, Motorola-Parrot, Sebas-Git-Tail (cuscoi tree this is adapted from)
 - Kernel/DTB/vendor blobs: Motorola stock firmware (owners retain rights)
 - Source firmware: lolinet mirrors, XT2429-1 RETLA W1UU36H.21-14-3
+
+## Build your own
+
+You do not need a release build to try this tree. Either build it yourself on
+GitHub Actions (recommended, no local setup) or locally on Linux.
+
+### Option 1: GitHub Actions (recommended)
+
+1. Fork this repository (or clone it into a new GitHub repo, keeping
+   `.github/workflows/build.yml`).
+2. Go to the **Actions** tab -> **Build TWRP cusco (XT2429-1 LATAM)** ->
+   **Run workflow**. Leave "Build without crypto" unchecked unless you want a
+   no-decryption build (`CUSCO_NOCRYPTO=true`).
+3. Wait for the run to finish (~1h15m on a GitHub-hosted runner). The runner
+   frees disk space, adds a 16G swapfile (soong's Go heap would otherwise eat
+   the runner's RAM), syncs `twrp-14.1`, applies the cusco patches
+   (`patches/`, see `patches/BASES`), builds `recoveryimage`, then repacks it
+   stock-style (header v4, kernel-less, LZ4 ramdisk, 128 MiB).
+4. Download the run artifact **`twrp-cusco-RETLA-beta1`**:
+
+       twrp-3.7.1_14-cusco-RETLA-W1UU36H.21-14-3-beta1.img
+       twrp-3.7.1_14-cusco-RETLA-W1UU36H.21-14-3-beta1.img.sha256
+
+   Verify the image against the `.sha256` file before flashing.
+
+### Option 2: Local build (Linux)
+
+Needs a large checkout (tens of GB free) and the usual Android build deps
+(`git-core gnupg flex bison build-essential zip curl zlib1g-dev libc6-dev
+libncurses5 libx11-dev rsync tofrodos python3 ccache liblz4-tool zstd`).
+
+    mkdir -p ~/android/twrp && cd ~/android/twrp
+    repo init -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp.git -b twrp-14.1 --depth=1
+    repo sync -j$(nproc --all) --force-sync
+    git clone https://github.com/nu2mek/android_device_motorola_cusco-twrp.git -b twrp-14.1 device/motorola/cusco
+    device/motorola/cusco/tools/apply-patches.sh
+    repo sync external/guava || true
+    export ALLOW_MISSING_DEPENDENCIES=true
+    export GOMEMLIMIT="9GiB" GOGC=50
+    source build/envsetup.sh
+    lunch twrp_cusco-ap2a-eng
+    mka recoveryimage -j$(nproc --all)
+    device/motorola/cusco/tools/pack.sh twrp-cusco.img
+
+`tools/apply-patches.sh` checks out each patched project at the pinned base in
+`patches/BASES` and applies `patches/<project>/*.patch` in order. Do not edit
+the synced tree directly; edit the patches here and re-run the script.
+
+Optional: `CUSCO_NOCRYPTO=true` before `mka` builds without decryption support.
+
+### Flashing your build
+
+See "Install (only after a successful build)" above. Always keep a backup of
+your stock `recovery.img`, confirm `fastboot getvar product` prints `cusco`,
+and never relock the bootloader with custom partitions.
