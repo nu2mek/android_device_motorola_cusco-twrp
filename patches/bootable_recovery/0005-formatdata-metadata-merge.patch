@@ -1,0 +1,43 @@
+diff --git a/partitionmanager.cpp b/partitionmanager.cpp
+index c935fe7..1d7cccf 100755
+--- a/partitionmanager.cpp
++++ b/partitionmanager.cpp
+@@ -1759,10 +1759,34 @@ int TWPartitionManager::Format_Data(void) {
+ 			twrpApex apex;
+ 			apex.Unmount();
+ #endif
+-			if (metadata != NULL)
+-				metadata->Mount(true);
+-			if (!Check_Pending_Merges())
+-				return false;
++			if (metadata != NULL) {
++				if (!metadata->Mount(true)) {
++					// cusco: /metadata is flagged first_stage_mount in fstab,
++					// which TWRP leaves unhandled, so TWPartition::Mount can
++					// fail (missing/empty mountpoint) and SnapshotManager
++					// then aborts Format Data with "Unable to check merge
++					// status". Mount the raw f2fs partition directly first.
++					LOGINFO("cusco: metadata Mount() failed, trying direct f2fs mount\n");
++					TWFunc::Create_Dir_Recursive("/metadata", 0775, 0, 0);
++					struct stat meta_st;
++					if (stat("/dev/block/by-name/metadata", &meta_st) == 0 &&
++						mount("/dev/block/by-name/metadata", "/metadata", "f2fs", 0, NULL) != 0) {
++						LOGERR("cusco: direct /metadata mount: %s\n", strerror(errno));
++					} else {
++						TWFunc::Create_Dir_Recursive("/metadata/vold/metadata_encryption", 0775, 0, 0);
++						LOGINFO("cusco: /metadata mounted directly for snapshot merge check\n");
++					}
++				}
++			}
++			// cusco: a failed merge-status check (e.g. /metadata/ota state
++			// unreadable because /metadata could not be mounted) must not
++			// abort Format Data before Wipe_Encryption()/mkfs ever runs.
++			// Pending snapshot merges are irrelevant once the user asked to
++			// format /data; Check_Pending_Merges() already unmapped the
++			// dynamic partitions. Log and continue to the actual format.
++			if (!Check_Pending_Merges()) {
++				LOGERR("cusco: pending-merge check failed; continuing with Format Data anyway\n");
++			}
+ 		}
+ 		return dat->Wipe_Encryption();
+ 	} else {
