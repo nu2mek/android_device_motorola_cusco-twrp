@@ -24,9 +24,11 @@ on post-fs
 on property:sys.usb.config=mtp,adb && property:sys.usb.configfs=1
     start adbd
 
-# El handler de "none" de TWRP solo borra f1 (el enlace de adb); mtp,adb usa también f2.
-on property:sys.usb.config=none && property:sys.usb.configfs=1
-    rm /config/usb_gadget/g1/configs/b.1/f2
+# NOTE: do NOT add a sys.usb.config=none handler here. Upstream TWRP
+# init.rc already owns none (UDC none, stop adbd/fastbootd, rm f1,
+# ffs.ready=0). A second none trigger raced it and left the gadget
+# unbound when switching to fastboot. f2 cleanup for mtp,adb is done
+# in the mtp,adb block below (rm f1/f2 before re-linking).
 
 # MTP + ADB: 22B8:2E76, el mismo VID/PID del recovery stock de Motorola para mtp,adb.
 on property:sys.usb.ffs.ready=1 && property:sys.usb.ffs.mtp.ready=1 && property:sys.usb.config=mtp,adb && property:sys.usb.configfs=1
@@ -40,3 +42,21 @@ on property:sys.usb.ffs.ready=1 && property:sys.usb.ffs.mtp.ready=1 && property:
     symlink /config/usb_gadget/g1/functions/ffs.adb /config/usb_gadget/g1/configs/b.1/f2
     write /config/usb_gadget/g1/UDC ${sys.usb.controller}
     setprop sys.usb.state ${sys.usb.config}
+
+# Fastbootd: TWRP's init.rc fastboot block symlinks ffs.fastboot as f1 and
+# binds the UDC, but starting from mtp,adb a stale f2 (ffs.adb) remained
+# linked, so the gadget enumerated as adb/mtp or not at all and the PC
+# saw no fastboot device ("appears only in adb"). Mirror upstream with
+# explicit cleanup: unbind, drop stale f1+f2, set Motorola fastboot PID
+# 22B8:2E80, link ffs.fastboot as f1, rebind UDC, start fastbootd daemon.
+on property:sys.usb.config=fastboot && property:sys.usb.configfs=1
+    write /config/usb_gadget/g1/UDC "none"
+    rm /config/usb_gadget/g1/configs/b.1/f1
+    rm /config/usb_gadget/g1/configs/b.1/f2
+    write /config/usb_gadget/g1/idVendor 0x${ro.recovery.usb.vid}
+    write /config/usb_gadget/g1/idProduct 0x${ro.recovery.usb.fastboot.pid}
+    write /config/usb_gadget/g1/configs/b.1/strings/0x409/configuration "fastboot"
+    symlink /config/usb_gadget/g1/functions/ffs.fastboot /config/usb_gadget/g1/configs/b.1/f1
+    write /config/usb_gadget/g1/UDC ${sys.usb.controller}
+    setprop sys.usb.state ${sys.usb.config}
+    start fastbootd
