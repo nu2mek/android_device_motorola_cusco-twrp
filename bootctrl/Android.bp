@@ -13,10 +13,15 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 //
+// Cusco (XT2429-1) note: boot_control.cpp here is vendored with a fix for
+// SetActiveBootSlot failing ("Slot pentries for shrm not found" -> EPERM /
+// kPostinstallRunnerError) because slot A/B partitions live on different
+// UFS LUNs. srcs below overrides the defaults' upstream filegroup.
 
 cc_library {
     name: "bootctrl.moto_sm8475",
     defaults: ["bootctrl_hal_defaults"],
+    srcs: ["boot_control.cpp"],
     static_libs: ["libgptutils.moto_sm8475"],
 }
 
@@ -24,5 +29,6 @@ cc_library_shared {
     name: "android.hardware.boot@1.2-impl-qti",
     stem: "android.hardware.boot@1.0-impl-1.2-qti",
     defaults: ["android.hardware.boot@1.2-impl-qti_defaults"],
+    srcs: ["boot_control.cpp"],
     static_libs: ["libgptutils.moto_sm8475"],
 }
