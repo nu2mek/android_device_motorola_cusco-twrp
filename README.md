@@ -118,6 +118,7 @@ Verify after flashing: `/data/adb/magisk/magisk -c` should print
 ## Credits
 
 - TeamWin TWRP, Motorola-Parrot, Sebas-Git-Tail (cuscoi tree this is adapted from)
+- Muse Ember 1.1 and DeepSeek 4.1 Flash (builds 12-14) for the code
 - Kernel/DTB/vendor blobs: Motorola stock firmware (owners retain rights)
 - Source firmware: lolinet mirrors, XT2429-1 RETLA W1UU36H.21-14-3
 
